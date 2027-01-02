@@ -1,1 +1,108 @@
+1
+CREATE TABLE USERS(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+name VARCHAR(100)NOT NULL,
+mobile_or_email VARCHAR(150) NOT NULL UNIQUE,
+password_hash VARCHAR(100) NOT NULL,
+role VARCHAR(10)NOT NULL
+CHECK(role IN('OWNER','CUSTOMER'))
+);
+ALTER TABLE users RENAME COLUMN mobile_or_email TO email ;
+alter table users add column mobile varchar(15) not null unique;
+select * from users;
+
+2
+CREATE TABLE mess(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+name VARCHAR(100)NOT NULL,
+owner_id BIGINT NOT NULL REFERENCES users(id)
+);
+alter table mess rename column ownwr_id to owner_id;
+
+3
+CREATE TABLE branch(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+mess_id BIGINT NOT NULL REFERENCES mess(id),
+address VARCHAR(255)NOT NULL,
+join_code VARCHAR(10)NOT NULL UNIQUE
+);
+
+4
+CREATE TABLE customer(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+user_id	BIGINT NOT NULL REFERENCES users(id),
+branch_id BIGINT NOT NULL REFERENCES branch(id),
+payment_type VARCHAR(10) NOT NULL
+CHECK(payment_type IN('PER_MEAL','MONTHLY')),
+status VARCHAR(10)NOT NULL DEFAULT 'PENDING'
+CHECK(status IN('PENDING','APPROVED')),
+UNIQUE(user_id,branch_id)
+);
+
+5
+CREATE TABLE payment(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+customer_id BIGINT NOT NULL REFERENCES CUSTOMER(id),
+amount NUMERIC(10,2) NOT NULL CHECK (amount>0),
+paid_on DATE NOT NULL DEFAULT CURRENT_DATE);
+
+ALTER TABLE payment 
+ADD COLUMN method VARCHAR(10)NOT NULL DEFAULT 'CASH'
+CHECK(method IN('CASH','UPI'));
+
+
+6
+CREATE TABLE membership(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+customer_id BIGINT NOT NULL REFERENCES customer(id),
+start_date DATE NOT NULL ,
+end_date DATE NOT NULL ,
+fee NUMERIC(10,2) NOT NULL CHECK(fee>=0),
+CHECK(end_date >= start_date)
+);
+
+7
+CREATE TABLE menu_item(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+branch_id BIGINT NOT NULL REFERENCES branch(id),
+name VARCHAR(100)NOT NULL,
+price NUMERIC(10,2)NOT NULL CHECK (price>=0),
+UNIQUE(branch_id,name)
+);
+
+8
+CREATE TABLE extra_order(
+id  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+customer_id BIGINT NOT NULL REFERENCES customer(id),
+menu_item_id BIGINT  NOT NULL REFERENCES menu_item(id),
+order_date DATE NOT NULL DEFAULT CURRENT_DATE,
+quantity INT NOT NULL CHECK(quantity>0),
+price NUMERIC(10,2)NOT NULL CHECK(price>=0)
+);
+
+
+9
+CREATE TABLE attendance(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+customer_id BIGINT NOT NULL REFERENCES customer(id),
+meal_date DATE NOT NULL DEFAULT CURRENT_DATE,
+meal_type VARCHAR(6) NOT NULL,
+CHECK(meal_type IN('LUNCH','DINNER')),
+price NUMERIC(10,2)NOT NULL CHECK(price>=0),
+UNIQUE(customer_id , meal_date , meal_type )
+);
+select * from attendance;
+
+
+10
+CREATE TABLE password_reset(
+id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY ,
+user_id BIGINT NOT NULL REFERENCES users(id),
+code_hash VARCHAR(100) NOT NULL,
+expires_at TIMESTAMPTZ NOT NULL,
+attempts INT NOT NULL DEFAULT 0,
+used BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+
 
